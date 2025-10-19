@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Birthday Organizer</title>
+    <script src="/_sdk/data_sdk.js"></script>
+    <script src="/_sdk/element_sdk.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+
+        .birthday-card {
+            transition: all 0.3s ease;
+        }
+
+        .birthday-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .days-until {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .upcoming {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .today {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .form-slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+    <style>
+        @view-transition {
+            navigation: auto;
+        }
+    </style>
+</head>
+
+<body class="min-h-full bg-gradient-to-br from-purple-50 to-pink-50">
+    <div class="container mx-auto px-4 py-8 max-w-6xl"><!-- Header -->
+        <header class="text-center mb-8">
+            <h1 id="app-title" class="text-4xl font-bold text-gray-800 mb-2">Smart Birthday Organizer</h1>
+            <p id="welcome-message" class="text-lg text-gray-600">Never miss a birthday again!</p>
+        </header><!-- Add Birthday Form -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8 form-slide-in">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">Add New Birthday</h2>
+            <form id="birthday-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div><label for="name" class="block text-sm font-medium text-gray-700 mb-1">Name</label> <input
+                        type="text" id="name" name="name" required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="Enter name">
+                </div>
+                <div><label for="birthday" class="block text-sm font-medium text-gray-700 mb-1">Birthday</label> <input
+                        type="date" id="birthday" name="birthday" required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+                <div><label for="relationship" class="block text-sm font-medium text-gray-700 mb-1">Relationship</label>
+                    <select id="relationship" name="relationship"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="Family">Family</option>
+                        <option value="Friend">Friend</option>
+                        <option value="Colleague">Colleague</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div><label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Notes</label> <input
+                        type="text" id="notes" name="notes"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="Gift ideas, preferences...">
+                </div>
+                <div class="flex items-end"><button type="submit" id="add-button"
+                        class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-2 rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all duration-200 font-medium">
+                        Add Birthday </button>
+                </div>
+            </form>
+        </div><!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-3xl font-bold text-purple-600" id="total-birthdays">
+                    0
+                </div>
+                <div class="text-gray-600">
+                    Total Birthdays
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-3xl font-bold text-pink-600" id="upcoming-count">
+                    0
+                </div>
+                <div class="text-gray-600">
+                    This Month
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-3xl font-bold text-indigo-600" id="today-count">
+                    0
+                </div>
+                <div class="text-gray-600">
+                    Today
+                </div>
+            </div>
+        </div><!-- Birthday List -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">Upcoming Birthdays</h2>
+            <div id="birthday-list" class="space-y-4">
+                <div id="empty-state" class="text-center py-12 text-gray-500">
+                    <div class="text-6xl mb-4">
+                        🎂
+                    </div>
+                    <p class="text-lg">No birthdays added yet. Add your first birthday above!</p>
+                </div>
+            </div>
+        </div><!-- Loading Indicator -->
+        <div id="loading" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+            <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
+                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600"></div><span
+                    class="text-gray-700">Processing...</span>
+            </div>
+        </div>
+    </div>
+    <script>
+        let birthdays = [];
+        let recordCount = 0;
+
+        // Default configuration
+        const defaultConfig = {
+            app_title: "Smart Birthday Organizer",
+            welcome_message: "Never miss a birthday again!",
+            add_button_text: "Add Birthday",
+            primary_color: "#9333ea",
+            secondary_color: "#ec4899",
+            background_color: "#fdf2f8",
+            accent_color: "#6366f1",
+            text_color: "#374151"
+        };
+
+        // Data SDK Handler
+        const dataHandler = {
+            onDataChanged(data) {
+                birthdays = data || [];
+                recordCount = birthdays.length;
+                renderBirthdays();
+                updateStats();
+            }
+        };
+
+        // Element SDK Functions
+        async function render(config) {
+            const appTitle = document.getElementById('app-title');
+            const welcomeMessage = document.getElementById('welcome-message');
+            const addButton = document.getElementById('add-button');
+
+            if (appTitle) appTitle.textContent = config.app_title || defaultConfig.app_title;
+            if (welcomeMessage) welcomeMessage.textContent = config.welcome_message || defaultConfig.welcome_message;
+            if (addButton) addButton.textContent = config.add_button_text || defaultConfig.add_button_text;
+
+            // Apply colors
+            const primaryColor = config.primary_color || defaultConfig.primary_color;
+            const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+            const backgroundColor = config.background_color || defaultConfig.background_color;
+            const accentColor = config.accent_color || defaultConfig.accent_color;
+            const textColor = config.text_color || defaultConfig.text_color;
+
+            document.body.style.background = `linear-gradient(to bottom right, ${backgroundColor}, ${secondaryColor}20)`;
+
+            if (addButton) {
+                addButton.style.background = `linear-gradient(to right, ${primaryColor}, ${secondaryColor})`;
+            }
+
+            // Update text colors
+            const titles = document.querySelectorAll('h1, h2');
+            titles.forEach(title => title.style.color = textColor);
+        }
+
+        function mapToCapabilities(config) {
+            return {
+                recolorables: [
+                    {
+                        get: () => config.primary_color || defaultConfig.primary_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ primary_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.secondary_color || defaultConfig.secondary_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ secondary_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.background_color || defaultConfig.background_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ background_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.accent_color || defaultConfig.accent_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ accent_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.text_color || defaultConfig.text_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.setConfig({ text_color: value });
+                            }
+                        }
+                    }
+                ],
+                borderables: [],
+                fontEditable: undefined,
+                fontSizeable: undefined
+            };
+        }
+
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ["app_title", config.app_title || defaultConfig.app_title],
+                ["welcome_message", config.welcome_message || defaultConfig.welcome_message],
+                ["add_button_text", config.add_button_text || defaultConfig.add_button_text]
+            ]);
+        }
+
+        // Utility Functions
+        function calculateDaysUntilBirthday(birthdayStr) {
+            const today = new Date();
+            const birthday = new Date(birthdayStr);
+            const thisYear = today.getFullYear();
+
+            let nextBirthday = new Date(thisYear, birthday.getMonth(), birthday.getDate());
+
+            if (nextBirthday < today) {
+                nextBirthday = new Date(thisYear + 1, birthday.getMonth(), birthday.getDate());
+            }
+
+            const diffTime = nextBirthday - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            return diffDays;
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', {
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function getAge(birthdayStr) {
+            const today = new Date();
+            const birthday = new Date(birthdayStr);
+            let age = today.getFullYear() - birthday.getFullYear();
+            const monthDiff = today.getMonth() - birthday.getMonth();
+
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthday.getDate())) {
+                age--;
+            }
+
+            return age + 1; // Next age they'll turn
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.add('hidden');
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            errorDiv.textContent = message;
+            document.body.appendChild(errorDiv);
+
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 3000);
+        }
+
+        // Render Functions
+        function renderBirthdays() {
+            const container = document.getElementById('birthday-list');
+            const emptyState = document.getElementById('empty-state');
+
+            if (birthdays.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Sort birthdays by days until birthday
+            const sortedBirthdays = [...birthdays].sort((a, b) => {
+                return calculateDaysUntilBirthday(a.birthday) - calculateDaysUntilBirthday(b.birthday);
+            });
+
+            container.innerHTML = '';
+
+            sortedBirthdays.forEach(birthday => {
+                const daysUntil = calculateDaysUntilBirthday(birthday.birthday);
+                const age = getAge(birthday.birthday);
+
+                let badgeClass = 'days-until';
+                let badgeText = `${daysUntil} days`;
+
+                if (daysUntil === 0) {
+                    badgeClass = 'today';
+                    badgeText = 'Today!';
+                } else if (daysUntil <= 7) {
+                    badgeClass = 'upcoming';
+                    badgeText = `${daysUntil} days`;
+                }
+
+                const card = document.createElement('div');
+                card.className = 'birthday-card bg-gradient-to-r from-white to-gray-50 rounded-lg p-4 border border-gray-200 flex items-center justify-between';
+                card.dataset.birthdayId = birthday.__backendId;
+
+                card.innerHTML = `
+                    <div class="flex items-center space-x-4">
+                        <div class="text-3xl">🎂</div>
+                        <div>
+                            <h3 class="font-semibold text-lg text-gray-800">${birthday.name}</h3>
+                            <p class="text-gray-600">${formatDate(birthday.birthday)} • Turning ${age}</p>
+                            <div class="flex items-center space-x-2 mt-1">
+                                <span class="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">${birthday.relationship}</span>
+                                ${birthday.notes ? `<span class="text-gray-500 text-sm">${birthday.notes}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="${badgeClass} text-white px-3 py-2 rounded-full text-sm font-medium">
+                            ${badgeText}
+                        </div>
+                        <button onclick="deleteBirthday('${birthday.__backendId}')" 
+                                class="text-red-500 hover:text-red-700 p-2 rounded-full hover:bg-red-50 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        function updateStats() {
+            const today = new Date();
+            const thisMonth = today.getMonth();
+
+            const upcomingThisMonth = birthdays.filter(birthday => {
+                const birthdayDate = new Date(birthday.birthday);
+                return birthdayDate.getMonth() === thisMonth;
+            }).length;
+
+            const todayBirthdays = birthdays.filter(birthday => {
+                return calculateDaysUntilBirthday(birthday.birthday) === 0;
+            }).length;
+
+            document.getElementById('total-birthdays').textContent = birthdays.length;
+            document.getElementById('upcoming-count').textContent = upcomingThisMonth;
+            document.getElementById('today-count').textContent = todayBirthdays;
+        }
+
+        // Event Handlers
+        async function addBirthday(event) {
+            event.preventDefault();
+
+            if (recordCount >= 999) {
+                showError("Maximum limit of 999 birthdays reached. Please delete some birthdays first.");
+                return;
+            }
+
+            const formData = new FormData(event.target);
+            const birthdayData = {
+                id: Date.now().toString(),
+                name: formData.get('name'),
+                birthday: formData.get('birthday'),
+                relationship: formData.get('relationship'),
+                notes: formData.get('notes') || '',
+                created_at: new Date().toISOString()
+            };
+
+            showLoading();
+
+            const result = await window.dataSdk.create(birthdayData);
+
+            hideLoading();
+
+            if (result.isOk) {
+                event.target.reset();
+            } else {
+                showError("Failed to add birthday. Please try again.");
+            }
+        }
+
+        async function deleteBirthday(birthdayId) {
+            const birthday = birthdays.find(b => b.__backendId === birthdayId);
+            if (!birthday) return;
+
+            // Create inline confirmation
+            const card = document.querySelector(`[data-birthday-id="${birthdayId}"]`);
+            const originalContent = card.innerHTML;
+
+            card.innerHTML = `
+                <div class="flex items-center justify-between w-full">
+                    <span class="text-gray-700">Delete ${birthday.name}'s birthday?</span>
+                    <div class="space-x-2">
+                        <button onclick="confirmDelete('${birthdayId}')" 
+                                class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors">
+                            Confirm Delete
+                        </button>
+                        <button onclick="cancelDelete('${birthdayId}', \`${originalContent.replace(/`/g, '\\`')}\`)" 
+                                class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function confirmDelete(birthdayId) {
+            const birthday = birthdays.find(b => b.__backendId === birthdayId);
+            if (!birthday) return;
+
+            showLoading();
+
+            const result = await window.dataSdk.delete(birthday);
+
+            hideLoading();
+
+            if (!result.isOk) {
+                showError("Failed to delete birthday. Please try again.");
+                renderBirthdays(); // Restore original view
+            }
+        }
+
+        function cancelDelete(birthdayId, originalContent) {
+            const card = document.querySelector(`[data-birthday-id="${birthdayId}"]`);
+            card.innerHTML = originalContent;
+        }
+
+        // Initialize
+        async function init() {
+            // Initialize Element SDK
+            if (window.elementSdk) {
+                window.elementSdk.init({
+                    defaultConfig,
+                    render,
+                    mapToCapabilities,
+                    mapToEditPanelValues
+                });
+            }
+
+            // Initialize Data SDK
+            const initResult = await window.dataSdk.init(dataHandler);
+            if (!initResult.isOk) {
+                showError("Failed to initialize app. Please refresh the page.");
+                return;
+            }
+
+            // Set up form handler
+            document.getElementById('birthday-form').addEventListener('submit', addBirthday);
+        }
+
+        // Make functions global for onclick handlers
+        window.deleteBirthday = deleteBirthday;
+        window.confirmDelete = confirmDelete;
+        window.cancelDelete = cancelDelete;
+
+        // Start the app
+        init();
+    </script>
+    <script>(function () { function c() { var b = a.contentDocument || a.contentWindow.document; if (b) { var d = b.createElement('script'); d.innerHTML = "window.__CF$cv$params={r:'990d6788a23ccbb5',t:'MTc2MDg0NjgwMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);"; b.getElementsByTagName('head')[0].appendChild(d) } } if (document.body) { var a = document.createElement('iframe'); a.height = 1; a.width = 1; a.style.position = 'absolute'; a.style.top = 0; a.style.left = 0; a.style.border = 'none'; a.style.visibility = 'hidden'; document.body.appendChild(a); if ('loading' !== document.readyState) c(); else if (window.addEventListener) document.addEventListener('DOMContentLoaded', c); else { var e = document.onreadystatechange || function () { }; document.onreadystatechange = function (b) { e(b); 'loading' !== document.readyState && (document.onreadystatechange = e, c()) } } } })();</script>
+</body>
+
+</html>
